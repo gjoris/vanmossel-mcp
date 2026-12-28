@@ -94,3 +94,18 @@ def test_camera_360_not_from_horsepower_or_plain_camera():
 def test_camera_360_in_title_and_absent():
     assert f("Ioniq 5 | 360° | WP")["camera_360"] is True
     assert f(equipment=["zonder 360° camera"])["camera_360"] is False
+
+
+@pytest.mark.parametrize(
+    "title,equipment,flag,value",
+    [
+        ("Renault Scenic E-Tech 87kWh techno pompe à chaleur", [], "heat_pump", True),
+        ("", ["Techno trekhaak"], "tow_hitch", True),
+        ("", ["Casino warmtepomp"], "heat_pump", True),
+        ("", ["Techno", "Warmtepomp"], "heat_pump", True),
+        ("", ["Pas de pompe à chaleur"], "heat_pump", False),
+        ("", ["No heat pump"], "heat_pump", False),
+    ],
+)
+def test_negation_words_are_whole_words(title, equipment, flag, value):
+    assert f(title, equipment)[flag] is value
