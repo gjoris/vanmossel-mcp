@@ -75,6 +75,14 @@ def revive(arr: list[Any]) -> Any:
         memo[i] = v
         return v
 
+    def _key(k: Any, depth: int) -> str:
+        # Only primitive keys are spelled out; an object key becomes "#<index>",
+        # so a shared structure is never expanded (and repr'd) again.
+        key = ref(k, depth + 1)
+        if key is None or isinstance(key, (str, int, float, bool)):
+            return str(key)
+        return f"#{k}"
+
     def _typed(i: int, v: list[Any], depth: int) -> Any:
         tag = v[0]
         if tag in _WRAPPERS:
@@ -93,7 +101,7 @@ def revive(arr: list[Any]) -> Any:
             r = {}
             memo[i] = r
             for k, x in zip(v[1::2], v[2::2]):
-                r[str(ref(k, depth + 1))] = ref(x, depth + 1)
+                r[_key(k, depth)] = ref(x, depth + 1)
             return r
         elif tag == "null":  # object without prototype: ["null", key, value, ...]
             r = {}
