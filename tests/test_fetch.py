@@ -253,3 +253,14 @@ def test_refuses_robots_disallowed_and_foreign_paths(path, sleeps):
     with pytest.raises(FetchError, match="refusing"):
         asyncio.run(f.get_text(path))
     assert not hits
+
+
+def test_a_page_can_have_its_own_ttl(monkeypatch, sleeps):
+    hits, handler = counting()
+    f = make(handler)
+    asyncio.run(f.get_text("/vestigingen", ttl=3600))
+    monkeypatch.setattr(fetch, "CACHE_TTL_S", -1)
+    asyncio.run(f.get_text("/vestigingen", ttl=3600))
+    assert len(hits) == 1
+    asyncio.run(f.get_text("/vestigingen"))
+    assert len(hits) == 2
