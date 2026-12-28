@@ -48,7 +48,8 @@ def test_long_equipment_lines_are_clipped():
         ("Voorbereid voor trekhaak", "prepared", None),
         ("Trekhaakvoorbereiding", "prepared", None),
         ("Trekhaak als optie mogelijk", "accessory", None),
-        ("Optie: trekhaak", "accessory", None),
+        ("Optie: trekhaak", "fitted", True),
+        ("Accessoire: trekhaak", "accessory", None),
         ("Pré-équipement attelage", "prepared", None),
     ],
 )
@@ -114,3 +115,26 @@ def test_negation_words_are_whole_words(title, equipment, flag, value):
 @pytest.mark.parametrize("line", ["360-graden camera", "360-gradencamera", "Caméra 360", "Caméra 360°", "camera's 360°"])
 def test_more_360_camera_wordings(line):
     assert f(equipment=[line])["camera_360"] is True
+
+
+@pytest.mark.parametrize(
+    "line,kind,flag",
+    [
+        ("Kabelboom voor trekhaak", "prepared", None),
+        ("Faisceau d'attelage", "prepared", None),
+        ("Pré-câblage attelage", "prepared", None),
+        ("Elektrische voorbereiding trekhaak (13-polig)", "prepared", None),
+        ("Trekhaak, trekgewicht tot 1600 kg mogelijk", "fitted", True),
+        ("Optie: trekhaak afneembaar", "fitted", True),
+        ("Trekhaak als optie mogelijk", "accessory", None),
+    ],
+)
+def test_tow_hitch_wiring_and_options(line, kind, flag):
+    r = f(equipment=[line])
+    assert (r["tow_hitch_type"], r["tow_hitch"]) == (kind, flag)
+
+
+@pytest.mark.parametrize("line", ["Fietsdrager voor trekhaak", "Fietsdrager op trekhaak (accessoire)", "Porte-vélos sur attelage"])
+def test_a_bike_carrier_is_not_a_tow_hitch(line):
+    r = f(equipment=[line])
+    assert r["tow_hitch"] is None and r["tow_hitch_type"] is None and r["tow_hitch_evidence"] is None
