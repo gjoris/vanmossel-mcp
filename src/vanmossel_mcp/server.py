@@ -237,6 +237,16 @@ async def search_cars(
         params["construction-year"] = r
 
     branches = await _branches()
+    # No branch filter is sent to the site: its advertiser slugs don't match the
+    # /vestigingen slugs, so the radius is applied locally (issue #4).
+    if origin and radius_km is not None and not any(
+        (d := _distance(origin, b)) is not None and d <= radius_km for b in branches.values()
+    ):
+        return {
+            "count": 0, "returned": 0, "site_total": 0, "pages_fetched": 0, "cars": [],
+            "note": f"no Van Mossel branch within {radius_km} km of {postcode}",
+            "source": parse.BASE_URL + parse.LIST_PATH,
+        }
     first = await _list_page(params, 1)
     if brand or model:
         values = resolve_brand_values(first["brand_options"], brand, model)
