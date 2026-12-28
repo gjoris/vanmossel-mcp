@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-_NEG = r"(?:zonder|geen|niet|sans|pas de|without|no)\s+(?:\w+\s+){0,2}?"
+_NEG = r"\b(?:zonder|geen|niet|sans|pas de|without|no)\s+(?:\w+\s+){0,2}?"
 
 HEAT_PUMP = re.compile(r"warmte\s*-?\s*pomp|heat\s*-?\s*pump|pompe\s+[àa]\s+chaleur|w[äa]rmepumpe", re.I)
 HEAT_PUMP_TITLE = re.compile(r"\bWP\b|" + HEAT_PUMP.pattern, re.I)
