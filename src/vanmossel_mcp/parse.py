@@ -104,8 +104,17 @@ def _load(html: str) -> dict[str, Any]:
 # ---------------------------------------------------------------- list pages
 
 
+_REFRESH_RE = re.compile(r"<meta[^>]+http-equiv=[\"']?refresh", re.I)
+
+
 def parse_list(html: str) -> dict[str, Any]:
-    """{total, cars: [raw vehicle dicts], brand_options: [...]} from a /voorraad page."""
+    """{total, cars: [raw vehicle dicts], brand_options: [...]} from a /voorraad page.
+
+    Past the last page the site answers with a tiny page that only redirects
+    (meta refresh) to the last page; that is returned as an empty list.
+    """
+    if "__NUXT_DATA__" not in html and _REFRESH_RE.search(html):
+        return {"total": 0, "cars": [], "brand_options": [], "past_end": True}
     pl = _load(html)
     vf = _data_entry(pl, "vehicle-fetch-")
     if not isinstance(vf, dict) or not isinstance(vf.get("vehicles"), list):
