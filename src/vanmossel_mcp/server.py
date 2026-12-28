@@ -213,8 +213,8 @@ async def search_cars(
         brand: e.g. "Volkswagen", "Kia", "Mercedes-Benz", "MG".
         model: e.g. "ID.3", "EV3", "Enyaq", "MG4"; punctuation and spaces don't matter.
         fuel: "electric", "petrol", "diesel", "hybrid" or "lpg" (Dutch words work too).
-        price_min: minimum purchase price in EUR (cars priced "op aanvraag" are then left out).
-        price_max: maximum purchase price in EUR.
+        price_min: minimum purchase price in EUR incl. VAT (cars priced "op aanvraag" are then left out).
+        price_max: maximum purchase price in EUR incl. VAT (prices shown excl. VAT get 21% added).
         year_min: minimum build year.
         year_max: maximum build year.
         km_max: maximum odometer reading.
@@ -232,7 +232,10 @@ async def search_cars(
     params: dict[str, str] = {"country": "be", "type": ",".join(cats), "sorting": "price"}
     if f := _fuel(fuel):
         params["fuel"] = f
-    if r := _range(price_min, price_max, 10_000_000):
+    # The site compares the price as shown, which is excl. VAT for some vans:
+    # widen the lower bound so those reach the local (incl. VAT) check.
+    site_min = int(price_min / (1 + parse.VAT)) if price_min is not None else None
+    if r := _range(site_min, price_max, 10_000_000):
         params["acquisition_type"] = PURCHASE
         params["price-buy"] = r
     if km_max is not None:
@@ -294,7 +297,7 @@ async def search_cars(
             continue
         if model and not model_matches(model, c["model"], f"{c['model']} {c['version'] or ''}"):
             continue
-        p = c["price_eur"]
+        p = c["price_incl_vat_eur"]
         if price_min is not None and (p is None or p < price_min):
             continue
         if price_max is not None and (p is None or p > price_max):
@@ -314,9 +317,9 @@ async def search_cars(
         out.append(c)
 
     if origin:
-        out.sort(key=lambda c: (c["distance_km"] is None, c["distance_km"] or 0, c["price_eur"] or 0))
+        out.sort(key=lambda c: (c["distance_km"] is None, c["distance_km"] or 0, c["price_incl_vat_eur"] or 0))
     else:
-        out.sort(key=lambda c: (c["price_eur"] is None, c["price_eur"] or 0))
+        out.sort(key=lambda c: (c["price_incl_vat_eur"] is None, c["price_incl_vat_eur"] or 0))
 
     result: dict[str, Any] = {
         "count": len(out),
@@ -325,7 +328,10 @@ async def search_cars(
         "pages_fetched": len(pages),
         "cars": out[:limit],
         "source": parse.BASE_URL + parse.LIST_PATH,
-        "price_note": "purchase price incl. VAT unless price_excl_vat is true; null when the site says 'op aanvraag'",
+        "price_note": (
+            "price_eur is the price as shown; price_incl_vat_eur adds 21% VAT when price_excl_vat is true "
+            "and is what the price filters and sorting use; null when the site says 'op aanvraag'"
+        ),
     }
     if truncated:
         result["truncated"] = f"stopped after {MAX_PAGES} pages ({len(seen)} of {first['total']} cars); add filters"
