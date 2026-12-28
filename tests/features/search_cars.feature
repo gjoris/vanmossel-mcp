@@ -52,9 +52,10 @@ Feature: search_cars
 
   Scenario: Cars of another fuel or type are dropped even when the site sends them
     Given the site ignores its filters
-    And car 1 is a petrol car
+    And car 3 is a petrol car
     When I search with fuel "electric", postcode "2590" and radius 50 km
-    Then the results do not contain car 1
+    Then the results do not contain car 3
+    And the results contain "461410462-1" at "Van Mossel Used Cars Center Lokeren" for 19945 euro
 
   Scenario: Every page is read
     Given the stock is copied to 60 cars
