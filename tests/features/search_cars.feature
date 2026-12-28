@@ -132,3 +132,10 @@ Feature: search_cars
     When I search with fuel "electric", postcode "2590", radius 50 km and only available cars
     Then the results do not contain car 3
     And the results contain "461410462-1" at "Van Mossel Used Cars Center Lokeren" for 19945 euro
+
+  Scenario: Prices excluding VAT are compared with VAT added
+    Given car 3 costs 19000 euro excluding VAT
+    When I search with price 19000 to 20000 euro, at most 50000 km and year 2023 to 2023
+    Then the results do not contain car 3
+    When I search with types "all"
+    Then car 3 costs 22990 euro including VAT

@@ -85,6 +85,17 @@ def no_price(site, i):
     site.vehicles[i - 1]["price"]["purchase"] = {"formatted": "op aanvraag"}
 
 
+@given(parsers.parse("car {i:d} costs {price:d} euro excluding VAT"))
+def excl_vat(site, i, price):
+    site.vehicles[i - 1]["price"]["purchase"] = {"formatted": f"€ {price}", "suffix": "Excl. BTW"}
+
+
+@then(parsers.parse("car {i:d} costs {price:d} euro including VAT"))
+def incl_vat(ctx, site, i, price):
+    car = next(c for c in _cars(ctx) if c["id"] == site.vehicles[i - 1]["id"])
+    assert car["price_incl_vat_eur"] == price and car["price_excl_vat"] is True
+
+
 @given(parsers.parse("car {i:d} is a petrol car"))
 def petrol(site, i):
     for s in site.vehicles[i - 1]["specs"]:
@@ -413,6 +424,11 @@ def flag_true(ctx, flag, text):
 @then(parsers.parse("{flag} is not mentioned"))
 def flag_none(ctx, flag):
     assert ctx["result"][flag] is None and ctx["result"][f"{flag}_evidence"] is None
+
+
+@then(parsers.parse("the price including VAT is {price:d} euro"))
+def detail_incl(ctx, price):
+    assert ctx["result"]["price_incl_vat_eur"] == price
 
 
 @then("the price is excluding VAT")
