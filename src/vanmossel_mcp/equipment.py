@@ -31,8 +31,8 @@ TOW_ACCESSORY = re.compile(
 )
 
 CAM360 = re.compile(
-    r"360\s*°?\s*(?:graden\s*)?-?\s*(?:camera|view|zicht|beeld|omgevingscamera|parkeercamera|kamera)"
-    r"|(?:camera|kamera|vision|view)\s*-?\s*360|surround\s*-?\s*view|around\s*-?\s*view|area\s*-?\s*view"
+    r"360\s*°?\s*-?\s*(?:graden\s*)?-?\s*(?:cam[eé]ra|view|zicht|beeld|omgevingscamera|parkeercamera|kamera)"
+    r"|(?:cam[eé]ra'?s?|kamera|vision|view)\s*-?\s*360|surround\s*-?\s*view|around\s*-?\s*view|area\s*-?\s*view"
     r"|bird'?s?\s*-?\s*eye|top\s*-?\s*view\s*camera|omgevingscamera|rondomzicht\w*|rondom\s*camera"
     r"|panoramic\s+view\s+monitor|vision\s+p[ée]riph[ée]rique|360\s*°",
     re.I,
