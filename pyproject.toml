@@ -1,6 +1,6 @@
 [project]
 name = "vanmossel-mcp"
-version = "0.1.0"
+version = "1.0.0"
 description = "Read-only MCP server (stdio) for the used, demo and new car stock of Van Mossel Belgium"
 readme = "README.md"
 authors = [
