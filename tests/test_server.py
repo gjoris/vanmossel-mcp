@@ -121,3 +121,15 @@ def test_parse_helpers_used_by_the_server():
 def test_branch_list_is_cached_for_a_day(site):
     asyncio.run(server.list_branches())
     assert site.ttls[parse.BRANCHES_PATH] == server.BRANCHES_TTL_S == 86400
+
+
+@pytest.mark.parametrize("query,name", [("3", "308"), ("3", "3008"), ("ID", "IDx"), ("e-2", "e-208")])
+def test_model_tokens_must_match_whole(query, name):
+    assert server.model_matches(query, name) is False
+
+
+def test_local_model_check_ignores_the_version_text(site):
+    site.ignore_filters = True
+    site.vehicles[0].update(brand="Volkswagen", model="ID.4", type="Pro 77 kWh 3 jaar garantie")
+    r = asyncio.run(server.search_cars(brand="Volkswagen", model="ID.3", types="all"))
+    assert all(c["model"] != "ID.4" for c in r["cars"])
