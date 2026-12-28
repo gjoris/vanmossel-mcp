@@ -52,3 +52,17 @@ Feature: get_car
     Given the site answers "HTTP 503 for /voorraad/217796491-1"
     When I get car "217796491-1" expecting an error
     Then the error mentions "HTTP 503"
+
+  Scenario Outline: Availability comes from the title, the deleted flag or schema.org
+    Given the page of "<id>" is the ID.3 page with <change>
+    When I get car "<id>"
+    Then the availability is "<status>" with evidence "<evidence>"
+
+    Examples:
+      | id          | change                      | status   | evidence                         |
+      | 300000001-1 | "Gereserveerd" in the title | reserved | title: Gereserveerd              |
+      | 300000002-1 | "VERKOCHT" in the title     | sold     | title: VERKOCHT                  |
+      | 300000003-1 | "verwacht" in the title     | expected | title: verwacht                  |
+      | 300000004-1 | the deleted flag set        | sold     | page: vehicle marked deleted     |
+      | 300000005-1 | availability "PreOrder"     | expected | schema.org availability: PreOrder |
+      | 300000006-1 | availability "SoldOut"      | sold     | schema.org availability: SoldOut |
