@@ -109,3 +109,8 @@ def test_camera_360_in_title_and_absent():
 )
 def test_negation_words_are_whole_words(title, equipment, flag, value):
     assert f(title, equipment)[flag] is value
+
+
+@pytest.mark.parametrize("line", ["360-graden camera", "360-gradencamera", "Caméra 360", "Caméra 360°", "camera's 360°"])
+def test_more_360_camera_wordings(line):
+    assert f(equipment=[line])["camera_360"] is True
