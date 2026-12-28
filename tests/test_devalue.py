@@ -107,3 +107,17 @@ def test_nested_maps_with_shared_keys_decode_quickly():
 
 def test_map_keys_keep_primitive_values():
     assert devalue.revive([["Map", 1, 2, 3, 2], "k", "v", 7]) == {"k": "v", "7": "v"}
+
+
+@pytest.mark.parametrize("tag", ["Set", "Reactive", "Map"])
+def test_deep_nesting_is_a_payload_error_not_a_crash(tag):
+    arr = [[tag, i + 1] + ([i + 1] if tag == "Map" else []) for i in range(5000)] + ["leaf"]
+    with pytest.raises(PayloadError, match="too deeply"):
+        devalue.revive(arr)
+
+
+def test_recursion_error_becomes_a_payload_error(monkeypatch):
+    monkeypatch.setattr(devalue, "MAX_DEPTH", 10**6)
+    arr = [["Set", i + 1] for i in range(20000)] + ["leaf"]
+    with pytest.raises(PayloadError, match="too deeply"):
+        devalue.revive(arr)
