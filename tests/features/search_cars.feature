@@ -49,7 +49,7 @@ Feature: search_cars
     Given the site ignores its filters
     When I search with price 19000 to 20000 euro, at most 50000 km and year 2023 to 2023
     Then every car costs 19000 to 20000 euro, has at most 50000 km and is from 2023
-    And the site was asked for price "19000-20000", odometer "0-50000" and year "2023-2023"
+    And the site was asked for price "15702-20000", odometer "0-50000" and year "2023-2023"
 
   Scenario: Cars without a price are dropped when a price is asked
     Given car 2 has no price
