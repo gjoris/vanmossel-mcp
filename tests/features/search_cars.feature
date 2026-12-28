@@ -12,6 +12,12 @@ Feature: search_cars
     And the results contain "461410462-1" at "Van Mossel Used Cars Center Lokeren" for 19945 euro
     And no result is a "new" car
     And the site was asked for fuel "electric" and type "used,demo"
+    And the site was not asked to filter by branch
+
+  Scenario: A radius without branches asks nothing about the stock
+    When I search with postcode "8670" and radius 2 km
+    Then there are no results and a note says no branch is that close
+    And the site was not asked for the stock
 
   Scenario: New cars only when asked
     When I search with types "new"
