@@ -111,8 +111,7 @@ def model_matches(query: str, *names: Any) -> bool:
             continue
         if set(q_tokens) <= set(tokens):
             return True
-        c = _compact(name)
-        if c.startswith(q_compact) or q_compact in {_compact(" ".join(tokens[: i + 1])) for i in range(len(tokens))}:
+        if q_compact in {_compact(" ".join(tokens[: i + 1])) for i in range(len(tokens))}:
             return True
     return False
 
@@ -295,7 +294,7 @@ async def search_cars(
             continue
         if brand_key and parse.norm(c["brand"]) != brand_key:
             continue
-        if model and not model_matches(model, c["model"], f"{c['model']} {c['version'] or ''}"):
+        if model and not model_matches(model, c["model"]):
             continue
         p = c["price_incl_vat_eur"]
         if price_min is not None and (p is None or p < price_min):
