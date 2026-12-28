@@ -15,6 +15,7 @@ from . import __version__, geo, parse
 from .fetch import Fetcher, FetchError
 
 MAX_PAGES = int(os.environ.get("VANMOSSEL_MAX_PAGES", "40"))  # 24 cars per page
+BRANCHES_TTL_S = float(os.environ.get("VANMOSSEL_BRANCHES_TTL_S", "86400"))  # branches hardly change
 
 FUELS = {
     "electric": "electric", "elektrisch": "electric", "ev": "electric", "bev": "electric", "electrique": "electric",
@@ -149,9 +150,9 @@ def _range(lo: int | None, hi: int | None, top: int) -> str | None:
 # ---------------------------------------------------------------- site access
 
 
-async def _get(path: str, params: dict[str, str] | None = None) -> str:
+async def _get(path: str, params: dict[str, str] | None = None, ttl: float | None = None) -> str:
     try:
-        return await fetcher.get_text(path, params)
+        return await fetcher.get_text(path, params, ttl=ttl)
     except FetchError as e:
         raise ToolError(str(e)) from None
 
@@ -168,7 +169,7 @@ async def _list_page(params: dict[str, str], page: int) -> dict[str, Any]:
 
 async def _branches() -> dict[str, dict[str, Any]]:
     try:
-        return parse.parse_branches(await _get(parse.BRANCHES_PATH))
+        return parse.parse_branches(await _get(parse.BRANCHES_PATH, ttl=BRANCHES_TTL_S))
     except parse.ParseError as e:
         raise ToolError(str(e)) from None
 
