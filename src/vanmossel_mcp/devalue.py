@@ -21,7 +21,7 @@ _HOLE, _UNDEFINED, _NAN, _POS_INF, _NEG_INF, _NEG_ZERO = -2, -1, -3, -4, -5, -6
 _SPECIAL: dict[int, Any] = {_UNDEFINED: None, _HOLE: None, _NAN: None, _POS_INF: None, _NEG_INF: None, _NEG_ZERO: 0}
 # Vue/Nuxt reducers that wrap a single value
 _WRAPPERS = {"Reactive", "ShallowReactive", "Ref", "ShallowRef", "EmptyRef", "EmptyShallowRef", "NuxtError", "Island"}
-MAX_DEPTH = 400
+MAX_DEPTH = 150  # real pages nest about 30 levels; each level uses up to 3 frames
 
 
 class PayloadError(ValueError):
@@ -95,7 +95,8 @@ def revive(arr: list[Any]) -> Any:
         elif tag == "Set":
             r = []
             memo[i] = r
-            r.extend(ref(x, depth + 1) for x in v[1:])
+            for x in v[1:]:
+                r.append(ref(x, depth + 1))
             return r
         elif tag == "Map":
             r = {}
@@ -115,7 +116,10 @@ def revive(arr: list[Any]) -> Any:
         memo[i] = r
         return r
 
-    return ref(0, 0)
+    try:
+        return ref(0, 0)
+    except RecursionError:
+        raise PayloadError("payload nested too deeply") from None
 
 
 def payload(html: str) -> dict[str, Any]:
