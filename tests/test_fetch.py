@@ -264,3 +264,45 @@ def test_a_page_can_have_its_own_ttl(monkeypatch, sleeps):
     assert len(hits) == 1
     asyncio.run(f.get_text("/vestigingen"))
     assert len(hits) == 2
+
+
+def redirecting(chain):
+    """A handler that answers each path in `chain` with a redirect to the next value."""
+    seen = []
+
+    def handler(req):
+        seen.append(str(req.url))
+        target = chain.get(req.url.path)
+        if target is None:
+            return httpx.Response(200, text=f"page {req.url.path}")
+        return httpx.Response(301, headers={"Location": target})
+
+    return seen, handler
+
+
+def test_follows_redirects_on_the_site(sleeps):
+    seen, handler = redirecting({"/voorraad/1-1": "/voorraad/1-1-slug"})
+    assert asyncio.run(make(handler).get_text("/voorraad/1-1")) == "page /voorraad/1-1-slug"
+    assert len(seen) == 2
+
+
+@pytest.mark.parametrize(
+    "target",
+    ["https://evil.example/x", "https://www.vanmossel.be/api/vehicles", "/fr/api/x", "http://www.vanmossel.be.evil.example/"],
+)
+def test_refuses_redirects_off_the_site_or_to_disallowed_paths(target, sleeps):
+    seen, handler = redirecting({"/voorraad/1-1": target})
+    with pytest.raises(FetchError, match="refusing redirect"):
+        asyncio.run(make(handler).get_text("/voorraad/1-1"))
+    assert len(seen) == 1
+
+
+def test_too_many_redirects(sleeps):
+    seen, handler = redirecting({f"/r{i}": f"/r{i + 1}" for i in range(20)})
+    with pytest.raises(FetchError, match="too many redirects"):
+        asyncio.run(make(handler).get_text("/r0"))
+
+
+def test_redirect_without_location(sleeps):
+    with pytest.raises(FetchError, match="HTTP 302"):
+        asyncio.run(make(lambda req: httpx.Response(302)).get_text("/x"))
