@@ -93,6 +93,7 @@ class FakeSite:
         self.details: dict[str, str] = {}
         self.branches_html = fixture("branches")
         self.requests: list[tuple[str, dict[str, str]]] = []
+        self.ttls: dict[str, float | None] = {}
         self.fail_with: str | None = None
         self.ignore_filters = False
 
@@ -142,9 +143,10 @@ class FakeSite:
             "filter-fetch-test": self.filters,
         })
 
-    async def get_text(self, path: str, params: dict[str, str] | None = None) -> str:
+    async def get_text(self, path: str, params: dict[str, str] | None = None, ttl: float | None = None) -> str:
         params = dict(params or {})
         self.requests.append((path, params))
+        self.ttls[path] = ttl
         if self.fail_with:
             raise FetchError(self.fail_with)
         if path == parse.LIST_PATH:

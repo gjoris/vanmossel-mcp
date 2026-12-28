@@ -116,3 +116,8 @@ def test_main_runs_the_server(monkeypatch):
 
 def test_parse_helpers_used_by_the_server():
     assert parse.LIST_PATH == "/voorraad" and parse.BRANCHES_PATH == "/vestigingen"
+
+
+def test_branch_list_is_cached_for_a_day(site):
+    asyncio.run(server.list_branches())
+    assert site.ttls[parse.BRANCHES_PATH] == server.BRANCHES_TTL_S == 86400
