@@ -204,6 +204,7 @@ async def search_cars(
     types: str | None = None,
     postcode: str | None = None,
     radius_km: float | None = None,
+    available_only: bool = False,
     limit: int = 50,
 ) -> dict[str, Any]:
     """Search the Belgian Van Mossel stock (used, demo and new cars of many brands).
@@ -220,6 +221,8 @@ async def search_cars(
         types: comma-separated "used", "demo", "new" or "all" (default "used,demo").
         postcode: Belgian 4-digit postcode; adds distance_km per car and sorts by it.
         radius_km: only cars whose branch is within this straight-line distance (needs postcode).
+        available_only: leave out cars whose version text says they are expected, reserved or sold
+            (each car's `availability` shows that hint; null means the list says nothing).
         limit: maximum number of cars returned (default 50, max 500).
     """
     origin = _origin(postcode, radius_km)
@@ -284,6 +287,8 @@ async def search_cars(
         c = parse.summarize(rec, branches)
         # Re-check every filter locally: never trust that the site applied it.
         if c["category"] not in cats:
+            continue
+        if available_only and c["availability"]:
             continue
         if brand_key and parse.norm(c["brand"]) != brand_key:
             continue
