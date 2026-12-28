@@ -176,3 +176,8 @@ def test_detail_ignores_branches_of_other_advertisers():
     html = page({"vehicle-detail-x": rec, "locs": {"data": [{"id": "VMV0001", "coordinates": {"lat": 1, "lng": 2}}]}})
     _, branch = parse.parse_detail(html)
     assert branch is None
+
+
+def test_page_past_the_last_one_is_an_empty_list():
+    lst = parse.parse_list(fixture("beyond_last_page"))
+    assert lst == {"total": 0, "cars": [], "brand_options": [], "past_end": True}

@@ -62,6 +62,12 @@ Feature: search_cars
     When I search with types "all"
     Then 60 cars are found over 3 pages
 
+  Scenario: Duplicates are merged and the walk ends at the last page
+    Given the stock is copied to 60 cars
+    And car 30 repeats car 3
+    When I search with types "all"
+    Then 59 cars are found over 4 pages
+
   Scenario: The page limit stops a long walk
     Given the stock is copied to 60 cars
     And the page limit is 2
