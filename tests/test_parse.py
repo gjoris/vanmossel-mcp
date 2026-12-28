@@ -181,3 +181,11 @@ def test_detail_ignores_branches_of_other_advertisers():
 def test_page_past_the_last_one_is_an_empty_list():
     lst = parse.parse_list(fixture("beyond_last_page"))
     assert lst == {"total": 0, "cars": [], "brand_options": [], "past_end": True}
+
+
+@pytest.mark.parametrize(
+    "text,hit",
+    [("SOH 94,4%", (94.4, "SOH 94,4%")), ("soh: 97 %", (97.0, "soh: 97 %")), ("SOH 12%", None), ("SOHO 95%", None), (None, None)],
+)
+def test_soh_from_text(text, hit):
+    assert parse.soh_from_text(text) == hit
