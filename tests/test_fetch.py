@@ -306,3 +306,35 @@ def test_too_many_redirects(sleeps):
 def test_redirect_without_location(sleeps):
     with pytest.raises(FetchError, match="HTTP 302"):
         asyncio.run(make(lambda req: httpx.Response(302)).get_text("/x"))
+
+
+class Chunks(httpx.AsyncByteStream):
+    def __init__(self, n, size=1000):
+        self.n, self.size, self.pulled = n, size, 0
+
+    async def __aiter__(self):
+        for _ in range(self.n):
+            self.pulled += 1
+            yield b"x" * self.size
+
+
+def test_stops_reading_once_the_size_limit_is_passed(monkeypatch, sleeps):
+    monkeypatch.setattr(fetch, "MAX_BYTES", 2500)
+    body = Chunks(100)
+    with pytest.raises(FetchError, match="too large"):
+        asyncio.run(make(lambda req: httpx.Response(200, stream=body)).get_text("/big"))
+    assert body.pulled <= 4
+
+
+def test_declared_length_over_the_limit_is_refused_before_reading(monkeypatch, sleeps):
+    monkeypatch.setattr(fetch, "MAX_BYTES", 10)
+    body = Chunks(5)
+    resp = lambda req: httpx.Response(200, headers={"Content-Length": "5000"}, stream=body)
+    with pytest.raises(FetchError, match="too large"):
+        asyncio.run(make(resp).get_text("/big"))
+    assert body.pulled == 0
+
+
+def test_streamed_text_is_decoded_with_the_declared_charset(sleeps):
+    resp = lambda req: httpx.Response(200, headers={"Content-Type": "text/html; charset=latin-1"}, content="café".encode("latin-1"))
+    assert asyncio.run(make(resp).get_text("/c")) == "café"
