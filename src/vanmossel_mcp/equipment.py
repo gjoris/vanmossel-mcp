@@ -21,12 +21,19 @@ TOW_NEG = re.compile(_NEG + "(?:" + TOW.pattern + ")", re.I)
 TOW_PREPARED = re.compile(
     r"voorbereid\w*\s+(?:\w+\s+){0,2}?(?:voor\s+)?(?:een\s+)?(?:" + TOW.pattern + r")|(?:" + TOW.pattern
     + r")\s*-?\s*voorbereid\w*|pr[ée]paration\s+(?:pour\s+)?(?:l'\s*)?attelage|pr[ée]-?[ée]quip\w*\s+(?:pour\s+)?attelage"
-    r"|(?:" + TOW.pattern + r")\s*(?:pre-?wiring|preparation)|prepared\s+for\s+(?:a\s+)?tow",
+    r"|(?:" + TOW.pattern + r")\s*(?:pre-?wiring|preparation)|prepared\s+for\s+(?:a\s+)?tow"
+    # wiring only: a loom or pre-wiring for a hitch, not the hitch itself
+    r"|kabelboom|bekabeling|faisceau|pr[ée]-?c[âa]blage|wiring\s+(?:harness|kit)",
     re.I,
 )
 TOW_ACCESSORY = re.compile(
-    r"(?:" + TOW.pattern + r")[^.;|]{0,40}?(?:als\s+optie|optioneel|mogelijk|op\s+aanvraag|meerprijs|accessoire|en\s+option|optional)"
-    r"|(?:optie|accessoire|option)\w*\s*:?\s*(?:\w+\s+){0,2}?(?:" + TOW.pattern + ")",
+    r"(?:" + TOW.pattern + r")[^.;|]{0,40}?(?:als\s+optie|optioneel|op\s+aanvraag|meerprijs|accessoire|en\s+option|optional)"
+    r"|accessoire\w*\s*:?\s*(?:\w+\s+){0,2}?(?:" + TOW.pattern + ")",
+    re.I,
+)
+# A bike carrier "for the tow hitch" says nothing about a hitch on the car.
+TOW_IGNORE = re.compile(
+    r"(?:fietsdrager|fietsendrager|porte-?v[ée]los?|bike\s*(?:carrier|rack))\w*\s+(?:\w+\s+){0,2}?(?:" + TOW.pattern + ")",
     re.I,
 )
 
@@ -77,13 +84,14 @@ def flags(title: str, equipment: list[str], extras: list[str] | None = None) -> 
     out: dict[str, Any] = {}
     out.update(_flag("heat_pump", HEAT_PUMP, HEAT_PUMP_NEG, HEAT_PUMP_TITLE, title, equipment)[0])
 
-    tow, line = _flag("tow_hitch", TOW, TOW_NEG, TOW, title, equipment)
+    tow_lines = [x for x in equipment if not TOW_IGNORE.search(x)]
+    tow, line = _flag("tow_hitch", TOW, TOW_NEG, TOW, title, tow_lines)
     kind = None
     if tow["tow_hitch"] and line:
         kind = "prepared" if TOW_PREPARED.search(line) else "accessory" if TOW_ACCESSORY.search(line) else "fitted"
         if kind != "fitted":  # mentioned, but not on the car (yet)
             tow["tow_hitch"] = None
-    elif tow["tow_hitch"] is None and (hit := _first(TOW, extras)):
+    elif tow["tow_hitch"] is None and (hit := _first(TOW, [x for x in extras if not TOW_IGNORE.search(x)])):
         tow = {"tow_hitch": None, "tow_hitch_evidence": f"offered as extra: {_clip(hit[0])}"}
         kind = "accessory"
     tow["tow_hitch_type"] = kind
