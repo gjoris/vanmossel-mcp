@@ -93,3 +93,17 @@ def test_payload_root_must_be_an_object():
 
 def test_test_page_helper_is_decodable():
     assert devalue.payload(page({"k": {"v": 1}}))["data"] == {"k": {"v": 1}}
+
+
+def test_nested_maps_with_shared_keys_decode_quickly():
+    import time
+
+    arr = [["Map", i + 1, i + 1] for i in range(60)] + ["leaf"]
+    t = time.monotonic()
+    out = devalue.revive(arr)
+    assert time.monotonic() - t < 1
+    assert list(out) == ["#1"]
+
+
+def test_map_keys_keep_primitive_values():
+    assert devalue.revive([["Map", 1, 2, 3, 2], "k", "v", 7]) == {"k": "v", "7": "v"}
