@@ -155,6 +155,7 @@ ARGS = {
         price_min=19000, price_max=20000, km_max=50000, year_min=2023, year_max=2023, types="all"
     ),
     'postcode "2590"': dict(postcode="2590", types="all"),
+    'postcode "8670" and radius 2 km': dict(postcode="8670", radius_km=2),
     "radius 10 km only": dict(radius_km=10),
     'postcode "0000"': dict(postcode="0000"),
     'fuel "steam"': dict(fuel="steam"),
@@ -241,6 +242,23 @@ def asked_ranges(site, price, km, year):
     p = site.requests[-1][1]
     assert p["price-buy"] == price and p["odometer"] == km and p["construction-year"] == year
     assert p["acquisition_type"] == server.PURCHASE
+
+
+@then("the site was not asked to filter by branch")
+def no_branch_filter(site):
+    # The stock's advertiser slugs differ from the /vestigingen slugs, so a
+    # branch filter silently drops cars (see issue #4): always filter locally.
+    assert all("advertiser" not in params for _, params in site.requests)
+
+
+@then("there are no results and a note says no branch is that close")
+def no_branch(ctx):
+    assert ctx["result"]["count"] == 0 and "no Van Mossel branch" in ctx["result"]["note"]
+
+
+@then("the site was not asked for the stock")
+def not_asked(site):
+    assert all(path != parse.LIST_PATH for path, _ in site.requests)
 
 
 @then("there are no results and a note explains why")
