@@ -1,4 +1,4 @@
-"""Live smoke test over stdio: tools/list, EVs within 50 km of Berlaar (2590), one get_car.
+"""Live smoke test over stdio: tools/list, EVs within 50 km of postcode 2590, one get_car.
 
     uv run python scripts/smoke_stdio.py
 """

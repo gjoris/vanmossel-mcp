@@ -4,7 +4,7 @@ Feature: list_branches
   Background:
     Given the Van Mossel site has the saved electric stock
 
-  Scenario: Branches near Berlaar
+  Scenario: Branches near postcode 2590
     When I list branches within 30 km of "2590"
     Then every branch is within 30 km, nearest first
 

@@ -5,7 +5,7 @@ Feature: search_cars
   Background:
     Given the Van Mossel site has the saved electric stock
 
-  Scenario: Electric cars near Berlaar
+  Scenario: Electric cars near postcode 2590
     When I search with fuel "electric", postcode "2590" and radius 50 km
     Then every car is within 50 km, nearest first
     And the results contain "265406800-1" at "Van Mossel Opel Diest" for 19900 euro
