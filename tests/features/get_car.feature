@@ -67,3 +67,12 @@ Feature: get_car
       | 300000004-1 | the deleted flag set        | sold     | page: vehicle marked deleted     |
       | 300000005-1 | availability "PreOrder"     | expected | schema.org availability: PreOrder |
       | 300000006-1 | availability "SoldOut"      | sold     | schema.org availability: SoldOut |
+
+  Scenario: Battery health from the battery section
+    When I get car "217796491-1"
+    Then the battery health is 88 % from "battery section"
+
+  Scenario: Battery health only in the title
+    Given the page of "300000010-1" is the ID.3 page with no battery health item
+    When I get car "300000010-1"
+    Then the battery health is 88.71 % from "title: SOH 88,71%"

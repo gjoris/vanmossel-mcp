@@ -154,6 +154,10 @@ def id3_variant(site, cid, change):
     rec["id"] = cid
     if m := re.fullmatch(r'"(.+)" in the title', change):
         rec["description"]["title"] += f" | {m.group(1)}"
+    elif change == "no battery health item":
+        for sec in rec["information"]:
+            for sub in sec["subsections"]:
+                sub["items"] = [it for it in sub["items"] if not it["key"].endswith("battery.condition")]
     elif change == "the deleted flag set":
         rec["deleted"] = True
     else:
@@ -439,6 +443,18 @@ def flag_none(ctx, flag):
 @then(parsers.parse("the price including VAT is {price:d} euro"))
 def detail_incl(ctx, price):
     assert ctx["result"]["price_incl_vat_eur"] == price
+
+
+@then(parsers.parse('the battery health is {pct:g} % from "{source}"'))
+def soh_source(ctx, pct, source):
+    b = ctx["result"]["battery"]
+    assert b["soh_pct"] == pct and b["soh_source"] == source
+
+
+@then(parsers.parse("car {i:d} has a battery health of {pct:g} %"))
+def car_soh(ctx, site, i, pct):
+    car = next(c for c in _cars(ctx) if c["id"] == site.vehicles[i - 1]["id"])
+    assert car["battery_soh_pct"] == pct
 
 
 @then("the price is excluding VAT")

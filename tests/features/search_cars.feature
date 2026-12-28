@@ -141,3 +141,8 @@ Feature: search_cars
     Then the results do not contain car 3
     When I search with types "all"
     Then car 3 costs 22990 euro including VAT
+
+  Scenario: Battery health only in the version text
+    Given car 3 has "SOH 96,5%" in its version
+    When I search with fuel "electric", postcode "2590" and radius 50 km
+    Then car 3 has a battery health of 96.5 %
