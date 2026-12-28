@@ -67,6 +67,7 @@ Feature: search_cars
     Given the stock is copied to 60 cars
     When I search with types "all"
     Then 60 cars are found over 3 pages
+    And the result is not marked incomplete
 
   Scenario: Duplicates are merged and the walk ends at the last page
     Given the stock is copied to 60 cars
@@ -85,6 +86,7 @@ Feature: search_cars
     And the site repeats page 1 forever
     When I search with types "all"
     Then 23 cars are found over 2 pages
+    And the result says 23 of 60 cars were found
 
   Scenario: Without a postcode results are sorted by price, unpriced last
     Given car 1 has no price

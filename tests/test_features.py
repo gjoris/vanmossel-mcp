@@ -318,6 +318,16 @@ def found(ctx, n, p):
     assert ctx["result"]["count"] == n and ctx["result"]["pages_fetched"] == p
 
 
+@then(parsers.parse("the result says {n:d} of {total:d} cars were found"))
+def incomplete(ctx, n, total):
+    assert f"{n} of the {total}" in ctx["result"]["incomplete"]
+
+
+@then("the result is not marked incomplete")
+def complete(ctx):
+    assert "incomplete" not in ctx["result"]
+
+
 @then(parsers.parse("the result says it was truncated after {p:d} pages"))
 def truncated(ctx, p):
     assert f"after {p} pages" in ctx["result"]["truncated"] and ctx["result"]["pages_fetched"] == p
