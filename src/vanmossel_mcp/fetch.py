@@ -26,6 +26,7 @@ CACHE_TTL_S = float(os.environ.get("VANMOSSEL_CACHE_TTL_S", "900"))
 STALE_MAX_S = float(os.environ.get("VANMOSSEL_STALE_MAX_S", "86400"))
 MAX_BYTES = 10 * 1024 * 1024  # a list page is ~1 MB, the branch list ~0.8 MB
 MAX_CACHE_ENTRIES = 500
+MAX_REDIRECTS = 5
 
 _DEFAULT = object()
 
@@ -107,7 +108,7 @@ class Fetcher:
                 base_url=self.base_url,
                 headers={"User-Agent": USER_AGENT, "Accept-Language": "nl-BE,nl;q=0.9", "Accept": "text/html,application/xhtml+xml"},
                 timeout=httpx.Timeout(60.0, connect=15.0),
-                follow_redirects=True,
+                follow_redirects=False,  # redirects are checked and followed in _download
                 transport=self._transport,
             )
         return self._client
@@ -155,16 +156,32 @@ class Fetcher:
                 self.disk.put(key, text, now)
             return text
 
+    def _redirect_target(self, resp: httpx.Response, key: str) -> httpx.URL:
+        """The next URL of a redirect, only when it stays on a public page of the site."""
+        location = resp.headers.get("Location")
+        if not location:
+            raise FetchError(f"HTTP {resp.status_code} for {key}")
+        target = resp.request.url.join(location)
+        if target.host != httpx.URL(self.base_url).host or target.path.startswith(DISALLOWED_PREFIXES):
+            raise FetchError(f"refusing redirect from {key} to {target}: not a public page of the site")
+        return target
+
     async def _download(self, url: httpx.URL, key: str) -> str:
-        wait = MIN_INTERVAL_S - (time.monotonic() - self._last)
-        if wait > 0:
-            await asyncio.sleep(wait)
-        try:
-            resp = await self._get_client().get(url)
-        except httpx.HTTPError as e:
-            raise FetchError(f"network error for {key}: {e}") from None
-        finally:
-            self._last = time.monotonic()
+        for _ in range(MAX_REDIRECTS + 1):
+            wait = MIN_INTERVAL_S - (time.monotonic() - self._last)
+            if wait > 0:
+                await asyncio.sleep(wait)
+            try:
+                resp = await self._get_client().get(url)
+            except httpx.HTTPError as e:
+                raise FetchError(f"network error for {key}: {e}") from None
+            finally:
+                self._last = time.monotonic()
+            if not resp.is_redirect:
+                break
+            url = self._redirect_target(resp, key)
+        else:
+            raise FetchError(f"too many redirects for {key}")
         if resp.status_code == 404:
             raise FetchError(f"not found: {key}")
         if resp.status_code in (403, 429):
