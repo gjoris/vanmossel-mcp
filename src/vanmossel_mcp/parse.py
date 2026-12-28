@@ -193,6 +193,7 @@ def summarize(rec: dict[str, Any], branches: dict[str, dict[str, Any]] | None = 
         "battery_kwh": _num(_spec(rec.get("evSpecs"), "battery_capacity")),
         "battery_soh_pct": _num(soh),
         "range_km": _int(_spec(rec.get("evSpecs"), "range")),
+        "availability": status_hint(_s(rec.get("type")), "version"),
         "branch": {
             "id": branch_id,
             "name": _s(adv.get("name")),
@@ -366,14 +367,25 @@ _SCHEMA_STATUS = {
 }
 
 
+def status_hint(text: str | None, source: str) -> dict[str, Any] | None:
+    """sold/reserved/expected when the text says so, else None."""
+    for status, rx in _STATUS_RES:
+        m = rx.search(text or "")
+        if m:
+            return {"status": status, "evidence": f"{source}: {m.group(0)}"}
+    return None
+
+
 def availability(rec: dict[str, Any], title: str) -> dict[str, Any]:
-    """Status available/reserved/sold/expected/unknown with the evidence it came from."""
+    """Status available/reserved/sold/expected/unknown with the evidence it came from.
+
+    The site has no reserved flag: reserved, sold and expected cars are only
+    recognisable from words in the title; sold cars usually just disappear (404).
+    """
     if rec.get("deleted") is True:
         return {"status": "sold", "evidence": "page: vehicle marked deleted"}
-    for status, rx in _STATUS_RES:
-        m = rx.search(title)
-        if m:
-            return {"status": status, "evidence": f"title: {m.group(0)}"}
+    if hint := status_hint(title, "title"):
+        return hint
     raw = _s(_g(rec, "structuredData", "schema", "offers", "availability", "@value")) or _s(
         _g(rec, "structuredData", "schema", "offers", "availability")
     )
