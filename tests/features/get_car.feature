@@ -24,6 +24,7 @@ Feature: get_car
     When I get car "413594954"
     Then the car is a "demo" "Ford" "Transit Courier" for 23926 euro
     And the price is excluding VAT
+    And the price including VAT is 28950 euro
 
   Scenario: A new car has the manufacturer warranty
     When I get car "16244894-1"
