@@ -120,9 +120,9 @@ class Fetcher:
                 self._remember(key, hit)
         return hit
 
-    def _fresh(self, key: str) -> str | None:
+    def _fresh(self, key: str, ttl: float | None = None) -> str | None:
         hit = self._lookup(key)
-        if hit and time.time() - hit[0] < CACHE_TTL_S:
+        if hit and time.time() - hit[0] < (CACHE_TTL_S if ttl is None else ttl):
             return hit[1]
         return None
 
@@ -131,15 +131,16 @@ class Fetcher:
             self._cache.pop(next(iter(self._cache)))
         self._cache[key] = hit
 
-    async def get_text(self, path: str, params: dict[str, str] | None = None) -> str:
+    async def get_text(self, path: str, params: dict[str, str] | None = None, ttl: float | None = None) -> str:
+        """The page text; `ttl` overrides the cache lifetime for this page (seconds)."""
         if not path.startswith("/") or path.startswith("//") or path.startswith(DISALLOWED_PREFIXES):
             raise FetchError(f"refusing to fetch {path!r}: not a public page of the site")
         url = httpx.URL(path, params=params or {})
         key = str(url)
-        if (hit := self._fresh(key)) is not None:
+        if (hit := self._fresh(key, ttl)) is not None:
             return hit
         async with self._lock:
-            if (hit := self._fresh(key)) is not None:
+            if (hit := self._fresh(key, ttl)) is not None:
                 return hit
             try:
                 text = await self._download(url, key)
