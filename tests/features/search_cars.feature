@@ -123,3 +123,12 @@ Feature: search_cars
     Given the site sends pages without a stock list
     When I search with types "all" expecting an error
     Then the error mentions "no vehicle list"
+
+  Scenario: Cars the title marks as expected are flagged and can be left out
+    Given car 3 has "verwacht" in its version
+    When I search with fuel "electric", postcode "2590" and radius 50 km
+    Then car 3 has availability "expected" with evidence "version: verwacht"
+    And car 4 has no availability hint
+    When I search with fuel "electric", postcode "2590", radius 50 km and only available cars
+    Then the results do not contain car 3
+    And the results contain "461410462-1" at "Van Mossel Used Cars Center Lokeren" for 19945 euro

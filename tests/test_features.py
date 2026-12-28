@@ -135,6 +135,27 @@ def other_car(site, cid, other):
     site.details[cid] = fixture("detail_id3_hasselt")
 
 
+@given(parsers.re(r'the page of "(?P<cid>[^"]+)" is the ID.3 page with (?P<change>.+)'))
+def id3_variant(site, cid, change):
+    pl = parse._load(fixture("detail_id3_hasselt"))
+    key = next(k for k in pl["data"] if k.startswith("vehicle-detail-"))
+    rec = pl["data"][key]
+    rec["id"] = cid
+    if m := re.fullmatch(r'"(.+)" in the title', change):
+        rec["description"]["title"] += f" | {m.group(1)}"
+    elif change == "the deleted flag set":
+        rec["deleted"] = True
+    else:
+        value = re.fullmatch(r'availability "(.+)"', change).group(1)
+        rec["structuredData"]["schema"]["offers"]["availability"] = {"@value": f"https://schema.org/{value}"}
+    site.details[cid] = page(pl["data"])
+
+
+@given(parsers.parse('car {i:d} has "{word}" in its version'))
+def version_word(site, i, word):
+    site.vehicles[i - 1]["type"] += f" {word}"
+
+
 @given(parsers.parse('the page of "{cid}" has no car'))
 def no_car(site, cid):
     site.details[cid] = page({"nothing": {}})
@@ -156,6 +177,9 @@ ARGS = {
     ),
     'postcode "2590"': dict(postcode="2590", types="all"),
     'postcode "8670" and radius 2 km': dict(postcode="8670", radius_km=2),
+    'fuel "electric", postcode "2590", radius 50 km and only available cars': dict(
+        fuel="electric", postcode="2590", radius_km=50, available_only=True
+    ),
     "radius 10 km only": dict(radius_km=10),
     'postcode "0000"': dict(postcode="0000"),
     'fuel "steam"': dict(fuel="steam"),
@@ -348,7 +372,24 @@ def warranty_source(ctx, text):
     assert text in ctx["result"]["warranty"]["source"]
 
 
-@then(parsers.parse('the availability is "{status}"'))
+@then(parsers.parse('car {i:d} has availability "{status}" with evidence "{evidence}"'))
+def car_avail(ctx, site, i, status, evidence):
+    car = next(c for c in _cars(ctx) if c["id"] == site.vehicles[i - 1]["id"])
+    assert car["availability"] == {"status": status, "evidence": evidence}
+
+
+@then(parsers.parse("car {i:d} has no availability hint"))
+def car_no_avail(ctx, site, i):
+    car = next(c for c in _cars(ctx) if c["id"] == site.vehicles[i - 1]["id"])
+    assert car["availability"] is None
+
+
+@then(parsers.parse('the availability is "{status}" with evidence "{evidence}"'))
+def avail_evidence(ctx, status, evidence):
+    assert ctx["result"]["availability"] == {"status": status, "evidence": evidence}
+
+
+@then(parsers.re(r'the availability is "(?P<status>[^"]+)"$'))
 def avail(ctx, status):
     assert ctx["result"]["availability"]["status"] == status
 
