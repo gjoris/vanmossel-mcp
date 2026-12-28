@@ -158,6 +158,16 @@ def price_of(price: Any) -> tuple[int | None, str | None, bool]:
 
 
 VAT = 0.21
+_SOH_RE = re.compile(r"\b(?:SoH|state of health|batterijgezondheid|accuconditie)\s*:?\s*(\d{2,3}(?:[.,]\d+)?)\s*%", re.I)
+
+
+def soh_from_text(text: str | None) -> tuple[float, str] | None:
+    """(percentage, matched text) for 'SOH 94,4%' and similar, when 50-100%."""
+    m = _SOH_RE.search(text or "")
+    if not m:
+        return None
+    pct = float(m.group(1).replace(",", "."))
+    return (pct, m.group(0)) if 50 <= pct <= 100 else None
 
 
 def incl_vat(price: int | None, excl: bool) -> int | None:
@@ -202,7 +212,7 @@ def summarize(rec: dict[str, Any], branches: dict[str, dict[str, Any]] | None = 
         "fuel": _s(_spec(rec.get("specs"), "fuel")),
         "transmission": _s(_spec(rec.get("specs"), "transmission_type")),
         "battery_kwh": _num(_spec(rec.get("evSpecs"), "battery_capacity")),
-        "battery_soh_pct": _num(soh),
+        "battery_soh_pct": _num(soh) if soh is not None else (h[0] if (h := soh_from_text(_s(rec.get("type")))) else None),
         "range_km": _int(_spec(rec.get("evSpecs"), "range")),
         "availability": status_hint(_s(rec.get("type")), "version"),
         "branch": {
@@ -407,6 +417,15 @@ def availability(rec: dict[str, Any], title: str) -> dict[str, Any]:
     return {"status": "unknown", "evidence": None}
 
 
+def _soh(items: dict[str, dict[str, Any]], title: str) -> dict[str, Any]:
+    pct = _num(_val(items, "powertrain.engine.energy.electricity.battery.condition"))
+    if pct is not None:
+        return {"soh_pct": pct, "soh_source": "battery section"}
+    if hit := soh_from_text(title):
+        return {"soh_pct": hit[0], "soh_source": f"title: {hit[1]}"}
+    return {"soh_pct": None, "soh_source": None}
+
+
 def detail(rec: dict[str, Any], branch: dict[str, Any] | None) -> dict[str, Any]:
     """The full get_car result."""
     cid = _s(rec.get("id")) or ""
@@ -465,7 +484,7 @@ def detail(rec: dict[str, Any], branch: dict[str, Any] | None) -> dict[str, Any]
         "drive": _disp(items, "powertrain.axles.driven_wheels"),
         "battery": {
             "capacity_kwh": _num(_val(items, "powertrain.engine.energy.electricity.battery.capacity")),
-            "soh_pct": _num(_val(items, "powertrain.engine.energy.electricity.battery.condition")),
+            **_soh(items, " ".join(x for x in (title, _s(rec.get("supplement"))) if x)),
             "ac_charging_kw": _num(_val(items, "powertrain.engine.energy.electricity.battery.charging_power")),
             "dc_charging_kw": _num(_val(items, "powertrain.engine.energy.electricity.battery.fast_charging_power")),
             "wltp_range_km": _int(_val(items, "powertrain.engine.energy.range.electric.wltp.combined"))
