@@ -157,6 +157,16 @@ def price_of(price: Any) -> tuple[int | None, str | None, bool]:
     return amount, text, excl
 
 
+VAT = 0.21
+
+
+def incl_vat(price: int | None, excl: bool) -> int | None:
+    """The price with Belgian VAT (21%) added when the site shows it excluding VAT."""
+    if price is None or not excl:
+        return price
+    return round(price * (1 + VAT))
+
+
 def _spec(specs: Any, kind: str) -> Any:
     for s in specs or []:
         if _g(s, "type") == kind:
@@ -188,6 +198,7 @@ def summarize(rec: dict[str, Any], branches: dict[str, dict[str, Any]] | None = 
         "price_eur": price,
         "price_text": price_text,
         "price_excl_vat": excl,
+        "price_incl_vat_eur": incl_vat(price, excl),
         "fuel": _s(_spec(rec.get("specs"), "fuel")),
         "transmission": _s(_spec(rec.get("specs"), "transmission_type")),
         "battery_kwh": _num(_spec(rec.get("evSpecs"), "battery_capacity")),
@@ -444,6 +455,7 @@ def detail(rec: dict[str, Any], branch: dict[str, Any] | None) -> dict[str, Any]
         "price_eur": price,
         "price_text": price_text,
         "price_excl_vat": excl,
+        "price_incl_vat_eur": incl_vat(price, excl),
         "first_registration": first_reg,
         "year": _int(_val(items, "general.year")) or _int(_g(rec, "tracking", "build_year")),
         "km": _int(_g(rec, "condition", "mileage", "unformatted")) or _int(_val(items, "condition.odometer.value_in_km")),
