@@ -332,6 +332,11 @@ async def search_cars(
             "and is what the price filters and sorting use; null when the site says 'op aanvraag'"
         ),
     }
+    if not truncated and len(seen) < first["total"]:
+        result["incomplete"] = (
+            f"found {len(seen)} of the {first['total']} cars the site reported: pages repeated cars "
+            "or the stock changed while reading; search again for a complete list"
+        )
     if truncated:
         result["truncated"] = f"stopped after {MAX_PAGES} pages ({len(seen)} of {first['total']} cars); add filters"
     if origin:
