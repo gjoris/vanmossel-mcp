@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-29
+
+### Changed
+- CI: every GitHub Action is pinned to a full commit SHA, checkouts don't keep credentials, and the
+  release workflow is split into a read-only build job and a publish job that alone may write.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added
@@ -32,5 +38,6 @@ All notable changes to this project are documented here. The format follows
 - The local model check matches whole tokens of the model name only.
 - The response size limit is enforced while downloading.
 
-[Unreleased]: https://github.com/gjoris/vanmossel-mcp/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/gjoris/vanmossel-mcp/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/gjoris/vanmossel-mcp/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/gjoris/vanmossel-mcp/releases/tag/v1.0.0
